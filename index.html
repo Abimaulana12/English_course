@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Brilliant English Education</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=cloud-sync-v1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js?v=cloud-sync-v1" defer></script>
+</head>
+<body>
+  <main class="login-screen" id="loginScreen">
+    <section class="login-card">
+      <a class="brand login-brand" href="#" aria-label="Brilliant English Education">
+        <span class="brand-mark">B</span>
+        <span class="brand-name"><span>Brilliant English</span><span>Education</span></span>
+      </a>
+      <form id="loginForm">
+        <h1>Masuk ke akun</h1>
+        <p class="login-description">Masuk menggunakan username atau email akun Anda.</p>
+        <label class="form-field">Username atau email<input id="loginEmail" type="text" autocomplete="username" required></label>
+        <label class="form-field">Kata sandi<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+        <button class="button button-primary login-submit" id="loginButton" type="submit">Masuk</button>
+        <button class="login-link" id="forgotPasswordButton" type="button">Lupa kata sandi?</button>
+        <p class="login-help" id="loginHelp">Admin yang lupa kata sandi dapat meminta superadmin untuk mengatur ulang.</p>
+      </form>
+      <form id="passwordResetForm" hidden>
+        <h1>Atur kata sandi baru</h1>
+        <p class="login-description">Buat kata sandi baru untuk akun admin Anda.</p>
+        <label class="form-field">Kata sandi baru<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="form-field">Ulangi kata sandi<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="login-error" id="passwordResetError" role="alert" hidden></p>
+        <button class="button button-primary login-submit" id="passwordResetButton" type="submit">Simpan kata sandi</button>
+      </form>
+    </section>
+  </main>
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Brilliant English Education beranda">
+        <span class="brand-mark">B</span>
+        <span class="brand-name"><span>Brilliant English</span><span>Education</span></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Navigasi utama">
+        <a class="nav-link active" href="#dashboard" data-view="dashboard"><span class="nav-icon">⌂</span>Dashboard</a>
+        <a class="nav-link" href="#students" data-view="students"><span class="nav-icon">♙</span>Data siswa</a>
+        <a class="nav-link" href="#payments" data-view="payments"><span class="nav-icon">▤</span>Pembayaran</a>
+        <a class="nav-link" href="#inventory" data-view="inventory"><span class="nav-icon">▦</span>Inventaris</a>
+        <a class="nav-link" href="#expenses" data-view="expenses"><span class="nav-icon">−</span>Pengeluaran</a>
+        <a class="nav-link" href="#reports" data-view="reports" id="reportsNav" hidden><span class="nav-icon">▥</span>Laporan</a>
+        <a class="nav-link" href="#activity" data-view="activity" id="activityNav" hidden><span class="nav-icon">◷</span>Aktivitas</a>
+        <a class="nav-link" href="#admins" data-view="admins" id="adminsNav" hidden><span class="nav-icon">♙</span>Kelola admin</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile-button" aria-label="Profil admin">
+          <span class="avatar admin-avatar">A</span>
+          <span class="profile-copy"><strong id="profileEmail">Admin</strong><small id="profileRole">Admin</small></span>
+          <button class="sign-out-button" type="button" data-sign-out>Keluar</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka navigasi">☰</button>
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong id="breadcrumbCurrent">Dashboard</strong></div>
+        <div class="topbar-actions">
+          <label class="search-box">
+            <span class="search-icon">⌕</span>
+            <input id="globalSearch" type="search" placeholder="Cari nama siswa..." autocomplete="off">
+            <kbd>⌘ K</kbd>
+          </label>
+          <button class="icon-button notification-button" type="button" aria-label="Notifikasi"><span>♧</span><i></i></button>
+          <span class="topbar-divider"></span>
+          <span class="avatar top-avatar">A</span>
+          <button class="top-profile" type="button"><strong id="topProfileEmail">Admin</strong></button>
+          <button class="sign-out-button top-sign-out" type="button" data-sign-out>Keluar</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">ADMINISTRATOR <span class="wave">✦</span></p>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Pantau aktivitas kursus dan pembayaran siswa hari ini.</p>
+          </div>
+          <div class="page-heading-actions">
+            <button class="button button-primary" id="addStudentButton" type="button"><span>＋</span> Tambah siswa</button>
+            <button class="button button-primary" id="addInventoryButton" type="button" hidden><span>＋</span> Tambah barang</button>
+            <button class="button button-primary" id="addExpenseButton" type="button" hidden><span>＋</span> Tambah pengeluaran</button>
+          </div>
+        </section>
+
+        <section class="insight-grid">
+          <article class="panel chart-panel">
+            <div class="panel-heading">
+              <div><h2>Ringkasan pendapatan</h2><p id="chartDateSummary">Pemasukan dari pembayaran kursus</p></div>
+              <div class="chart-filters">
+                <label class="select-wrap"><select id="chartRangePreset" aria-label="Periode grafik"><option value="last12">12 bulan terakhir</option><option value="year">Pilih tahun</option><option value="custom">Pilih tanggal</option></select><span>⌄</span></label>
+                <label class="select-wrap chart-year-filter" id="chartYearFilter" hidden><select id="chartYear" aria-label="Pilih tahun"></select><span>⌄</span></label>
+                <div class="chart-date-filters" id="chartDateFilters" hidden>
+                  <label class="sr-only" for="chartStartDate">Tanggal mulai</label><input id="chartStartDate" type="date" aria-label="Tanggal mulai">
+                  <span>sampai</span>
+                  <label class="sr-only" for="chartEndDate">Tanggal akhir</label><input id="chartEndDate" type="date" aria-label="Tanggal akhir">
+                </div>
+              </div>
+            </div>
+            <div class="chart-summary"><strong id="chartRevenue">Rp 0</strong><span class="chart-change" id="chartPaymentCount">0 pembayaran</span></div>
+            <div class="chart" id="revenueChart" aria-label="Grafik pendapatan bulanan"></div>
+            <p class="chart-footnote" id="chartFootnote"></p>
+          </article>
+          <article class="panel course-panel">
+            <div class="panel-heading"><div><h2>Kelas populer</h2><p>Siswa berdasarkan program</p></div><button class="text-button" type="button" data-view-link="students">Lihat semua <span>↗</span></button></div>
+            <div class="course-list" id="courseList"></div>
+            <div class="course-note"><span class="note-spark">✦</span><span><strong>Tips untukmu</strong><br>Program dengan siswa terbanyak bisa jadi kelas unggulan bulan ini.</span></div>
+          </article>
+        </section>
+
+        <section class="panel students-panel" id="studentsSection">
+          <div class="students-heading">
+            <div><h2 id="tableTitle">Siswa terbaru</h2><p>Kelola data siswa dan status pembayaran kursus.</p></div>
+            <div class="report-actions">
+              <button class="button button-outline" id="exportButton" type="button"><span>⇩</span> Export CSV</button>
+              <button class="button button-primary" id="exportExcelButton" type="button"><span>⇩</span> Unduh Excel</button>
+            </div>
+          </div>
+          <div class="table-toolbar">
+            <div class="filter-tabs" role="group" aria-label="Filter status pembayaran">
+              <button class="filter-tab active" data-filter="all" type="button">Semua <span id="countAll">0</span></button>
+              <button class="filter-tab" data-filter="paid" type="button">Sudah bayar <span id="countPaid">0</span></button>
+              <button class="filter-tab" data-filter="unpaid" type="button">Belum bayar <span id="countUnpaid">0</span></button>
+            </div>
+            <label class="table-search"><span>⌕</span><input id="tableSearch" type="search" placeholder="Cari siswa..."></label>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>SISWA</th><th>PROGRAM KURSUS</th><th>BIAYA / BULAN</th><th>JATUH TEMPO</th><th>STATUS</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+              <tbody id="studentRows"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState" hidden><span>⌕</span><strong>Siswa tidak ditemukan</strong><p>Coba ubah kata kunci atau filter yang dipilih.</p></div>
+          </div>
+          <div class="table-footer"><span id="tableCount">Menampilkan 0 siswa</span><div class="pagination"><button type="button" disabled aria-label="Halaman sebelumnya">‹</button><button type="button" class="current-page">1</button><button type="button" disabled aria-label="Halaman berikutnya">›</button></div></div>
+        </section>
+        <section class="panel students-panel" id="paymentsSection" hidden>
+          <div class="students-heading">
+            <div><h2>Riwayat pembayaran</h2><p>Daftar transaksi pembayaran yang tercatat untuk siswa.</p></div>
+            <label class="table-search"><span>⌕</span><input id="paymentSearch" type="search" placeholder="Cari siswa atau program..."></label>
+          </div>
+          <div class="table-scroll activity-table-scroll">
+            <table>
+              <thead><tr><th>TANGGAL</th><th>SISWA</th><th>PROGRAM KURSUS</th><th>JUMLAH</th><th>BUKTI</th></tr></thead>
+              <tbody id="paymentRows"></tbody>
+            </table>
+            <div class="empty-state" id="paymentEmptyState" hidden><span>▤</span><strong>Belum ada pembayaran</strong><p>Transaksi yang dicatat akan tampil di sini.</p></div>
+          </div>
+          <div class="table-footer"><span id="paymentCount">0 transaksi</span><strong id="paymentTotal">Total diterima: Rp 0</strong></div>
+        </section>
+        <section class="report-grid" id="reportsSection" hidden>
+          <article class="panel report-summary-panel">
+            <div class="panel-heading"><div><h2>Ringkasan kursus</h2><p>Ikhtisar siswa dan pembayaran yang tercatat.</p></div></div>
+            <div class="report-metrics">
+              <div><span>Total siswa</span><strong id="reportStudentCount">0</strong></div>
+              <div><span>Sudah membayar</span><strong id="reportPaidCount">0</strong></div>
+              <div><span>Belum membayar</span><strong id="reportUnpaidCount">0</strong></div>
+              <div><span>Pendapatan tercatat</span><strong id="reportRevenue">Rp 0</strong></div>
+              <div><span>Total pengeluaran</span><strong id="reportExpenses">Rp 0</strong></div>
+              <div><span>Saldo bersih</span><strong id="reportNetBalance">Rp 0</strong></div>
+            </div>
+            <div class="report-actions">
+              <button class="button button-outline" id="reportExportButton" type="button"><span>⇩</span> Export CSV</button>
+              <button class="button button-primary" id="reportExportExcelButton" type="button"><span>⇩</span> Unduh Excel</button>
+            </div>
+          </article>
+          <article class="panel report-course-panel">
+            <div class="panel-heading"><div><h2>Ringkasan per program</h2><p>Jumlah peserta dan pendapatan setiap program.</p></div></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>PROGRAM KURSUS</th><th>SISWA</th><th>SUDAH BAYAR</th><th>PENDAPATAN</th></tr></thead>
+                <tbody id="reportCourseRows"></tbody>
+              </table>
+              <div class="empty-state" id="reportCourseEmptyState" hidden><span>▥</span><strong>Belum ada data laporan</strong><p>Tambahkan siswa dan catat pembayaran untuk mulai membuat laporan.</p></div>
+            </div>
+          </article>
+          <article class="panel report-expense-panel">
+            <div class="panel-heading"><div><h2>Ringkasan pengeluaran</h2><p>Total pengeluaran perusahaan berdasarkan kategori.</p></div></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>KATEGORI</th><th>JUMLAH TRANSAKSI</th><th>TOTAL PENGELUARAN</th></tr></thead>
+                <tbody id="reportExpenseRows"></tbody>
+              </table>
+              <div class="empty-state" id="reportExpenseEmptyState" hidden><span>−</span><strong>Belum ada pengeluaran</strong><p>Pengeluaran yang dicatat akan ditampilkan di sini.</p></div>
+            </div>
+          </article>
+        </section>
+        <section class="panel activity-panel" id="activitySection" hidden>
+          <div class="students-heading">
+            <div><h2>Log aktivitas admin</h2><p>Riwayat perubahan siswa dan pembayaran yang tercatat di database.</p></div>
+            <button class="button button-outline" id="refreshActivityButton" type="button">Muat ulang</button>
+          </div>
+          <div class="table-scroll activity-table-scroll">
+            <table>
+              <thead><tr><th>WAKTU</th><th>ADMIN</th><th>AKTIVITAS</th><th>DATA</th></tr></thead>
+              <tbody id="activityRows"></tbody>
+            </table>
+            <div class="empty-state" id="activityEmptyState" hidden><span>◷</span><strong>Belum ada aktivitas</strong><p>Aktivitas akan muncul setelah ada perubahan data.</p></div>
+          </div>
+        </section>
+        <section class="panel activity-panel" id="adminsSection" hidden>
+          <div class="students-heading">
+            <div><h2>Kelola admin</h2><p>Buat akun dengan username dan kata sandi tanpa email. Reset kata sandi dilakukan oleh superadmin.</p></div>
+          </div>
+          <form id="adminCreateForm" class="admin-create-form">
+            <label class="form-field">Username<input id="newAdminUsername" type="text" minlength="3" maxlength="32" autocomplete="off" required></label>
+            <label class="form-field">Kata sandi awal<input id="newAdminPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <button class="button button-primary" id="createAdminButton" type="submit">Buat admin</button>
+          </form>
+          <div class="table-scroll activity-table-scroll">
+            <table>
+              <thead><tr><th>USERNAME</th><th>ROLE</th><th>AKSI</th></tr></thead>
+              <tbody id="adminRows"></tbody>
+            </table>
+            <div class="empty-state" id="adminEmptyState" hidden><span>♙</span><strong>Belum ada akun admin</strong><p>Akun admin akan ditampilkan di sini.</p></div>
+          </div>
+        </section>
+        <section class="panel inventory-panel" id="inventorySection" hidden>
+          <div class="students-heading">
+            <div><h2>Inventaris perusahaan</h2><p>Catat barang, jumlah, kondisi, lokasi, dan informasi pembelian.</p></div>
+            <label class="table-search inventory-search"><span>⌕</span><input id="inventorySearch" type="search" placeholder="Cari barang..."></label>
+          </div>
+          <div class="table-scroll activity-table-scroll">
+            <table>
+              <thead><tr><th>NAMA BARANG</th><th>JUMLAH</th><th>KONDISI</th><th>LOKASI</th><th>TANGGAL BELI</th><th>CATATAN</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+              <tbody id="inventoryRows"></tbody>
+            </table>
+            <div class="empty-state" id="inventoryEmptyState" hidden><span>▦</span><strong>Belum ada inventaris</strong><p>Tambahkan barang pertama untuk mulai mencatat inventaris.</p></div>
+          </div>
+          <div class="table-footer"><span id="inventoryCount">0 barang</span></div>
+        </section>
+        <section class="panel inventory-panel" id="expensesSection" hidden>
+          <div class="students-heading">
+            <div><h2>Pengeluaran perusahaan</h2><p>Catat transaksi pengeluaran berdasarkan kategori, tanggal, dan metode pembayaran.</p></div>
+            <label class="table-search inventory-search"><span>⌕</span><input id="expenseSearch" type="search" placeholder="Cari pengeluaran..."></label>
+          </div>
+          <div class="table-scroll activity-table-scroll">
+            <table>
+              <thead><tr><th>TANGGAL</th><th>KATEGORI</th><th>JUMLAH</th><th>METODE PEMBAYARAN</th><th>CATATAN</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+              <tbody id="expenseRows"></tbody>
+            </table>
+            <div class="empty-state" id="expenseEmptyState" hidden><span>−</span><strong>Belum ada pengeluaran</strong><p>Tambahkan transaksi pertama untuk mulai mencatat pengeluaran.</p></div>
+          </div>
+          <div class="table-footer"><span id="expenseCount">0 transaksi</span><strong class="expense-total" id="expenseTotal">Total: Rp 0</strong></div>
+        </section>
+        <footer class="footer"><span>© 2026 Brilliant English Education. Dibuat untuk belajar lebih baik.</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="studentModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-heading"><div><span class="modal-kicker">DATA KURSUS</span><h2 id="modalTitle">Tambah siswa baru</h2><p>Lengkapi informasi siswa dan detail pembayarannya.</p></div><button class="modal-close" type="button" data-close-modal aria-label="Tutup">×</button></div>
+      <form id="studentForm">
+        <input type="hidden" id="studentId">
+        <div class="form-grid">
+          <label class="form-field full-field">Nama lengkap<input id="studentName" name="name" required maxlength="80" placeholder="Contoh: Alya Putri Maharani"></label>
+          <label class="form-field">Nomor telepon<input id="studentPhone" name="phone" type="tel" maxlength="24" placeholder="08xxxxxxxxxx"></label>
+          <label class="form-field">Jenjang sekolah<select id="studentCourse" name="course" required><option value="SD">SD</option><option value="SMP">SMP</option><option value="SMA">SMA</option><optgroup label="Program lama"><option value="English for Beginners">English for Beginners</option><option value="Confident Speaking">Confident Speaking</option><option value="Business English">Business English</option><option value="IELTS Preparation">IELTS Preparation</option></optgroup></select></label>
+          <label class="form-field">Biaya per bulan (Rp)<input id="studentFee" name="fee" type="number" min="0" step="1" required value="127000"></label>
+          <label class="form-field">Jatuh tempo<input id="studentDue" name="dueDate" type="date" required></label>
+          <label class="form-field full-field">Status pembayaran<select id="studentStatus" name="status"><option value="unpaid">Belum bayar</option><option value="paid">Sudah bayar</option></select></label>
+        </div>
+        <div class="student-payment-fields" id="studentPaymentFields" hidden>
+          <label class="form-field payment-date-field">Tanggal pembayaran<input id="studentPaymentDate" type="date" required></label>
+          <label class="form-field proof-upload-label">
+            Foto bukti pembayaran <span class="optional-label">Opsional · JPG, PNG, atau WebP</span>
+            <input id="studentProofFile" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <p class="upload-hint">Foto disimpan privat di Supabase. Ukuran diperkecil otomatis.</p>
+          <div class="proof-preview" id="studentProofPreview" hidden>
+            <img id="studentProofPreviewImage" alt="Pratinjau bukti pembayaran">
+            <button class="remove-proof-button" id="removeStudentProofButton" type="button">Hapus foto</button>
+          </div>
+        </div>
+        <div class="modal-actions"><button class="button button-outline" type="button" data-close-modal>Batal</button><button class="button button-primary" type="submit" id="saveStudentButton">Simpan siswa</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="paymentModal" hidden>
+    <section class="modal payment-modal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+      <div class="modal-heading">
+        <div><span class="modal-kicker">PEMBAYARAN SISWA</span><h2 id="paymentModalTitle">Catat pembayaran</h2><p id="paymentStudentName"></p></div>
+        <button class="modal-close" type="button" data-close-payment aria-label="Tutup">×</button>
+      </div>
+      <form id="paymentForm">
+        <input type="hidden" id="paymentStudentId">
+        <div class="payment-summary"><span>Biaya kursus</span><strong id="paymentAmount">Rp 0</strong></div>
+        <label class="form-field payment-date-field">Tanggal pembayaran<input id="paymentDate" type="date" required></label>
+        <label class="form-field proof-upload-label">
+          Foto bukti pembayaran <span class="optional-label">Opsional · JPG, PNG, atau WebP</span>
+          <input id="paymentProofFile" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <p class="upload-hint">Foto disimpan privat di Supabase. Ukuran diperkecil otomatis.</p>
+        <div class="proof-preview" id="proofPreview" hidden>
+          <img id="proofPreviewImage" alt="Pratinjau bukti pembayaran">
+          <button class="remove-proof-button" id="removeProofButton" type="button">Hapus foto</button>
+        </div>
+        <div class="modal-actions"><button class="button button-outline" type="button" data-close-payment>Batal</button><button class="button button-primary" type="submit" id="savePaymentButton">Simpan pembayaran</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="inventoryModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="inventoryModalTitle">
+      <div class="modal-heading">
+        <div><span class="modal-kicker">INVENTARIS PERUSAHAAN</span><h2 id="inventoryModalTitle">Tambah barang</h2><p>Isi informasi barang yang ingin dicatat.</p></div>
+        <button class="modal-close" type="button" data-close-inventory aria-label="Tutup">×</button>
+      </div>
+      <form id="inventoryForm">
+        <input type="hidden" id="inventoryId">
+        <div class="form-grid">
+          <label class="form-field full-field">Nama barang<input id="inventoryName" required maxlength="120" placeholder="Contoh: Laptop kantor"></label>
+          <label class="form-field">Jumlah<input id="inventoryQuantity" type="number" min="0" step="1" required value="1"></label>
+          <label class="form-field">Kondisi<select id="inventoryCondition" required><option value="Baik">Baik</option><option value="Perlu perbaikan">Perlu perbaikan</option><option value="Rusak">Rusak</option></select></label>
+          <label class="form-field">Lokasi<input id="inventoryLocation" maxlength="120" placeholder="Contoh: Ruang kelas"></label>
+          <label class="form-field">Tanggal beli<input id="inventoryPurchaseDate" type="date"></label>
+          <label class="form-field full-field">Catatan<input id="inventoryNotes" maxlength="500" placeholder="Catatan tambahan (opsional)"></label>
+          <label class="form-field full-field proof-upload-label">
+            Foto barang / bukti pembelian <span class="optional-label">Opsional · JPG, PNG, atau WebP</span>
+            <input id="inventoryAttachmentFile" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <p class="upload-hint full-field">Foto disimpan privat di Supabase dan dikompres otomatis.</p>
+          <div class="proof-preview full-field" id="inventoryAttachmentPreview" hidden>
+            <img id="inventoryAttachmentPreviewImage" alt="Pratinjau lampiran inventaris">
+            <button class="remove-proof-button" id="removeInventoryAttachmentButton" type="button">Hapus foto</button>
+          </div>
+        </div>
+        <div class="modal-actions"><button class="button button-outline" type="button" data-close-inventory>Batal</button><button class="button button-primary" type="submit" id="saveInventoryButton">Simpan barang</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="expenseModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+      <div class="modal-heading">
+        <div><span class="modal-kicker">PENGELUARAN PERUSAHAAN</span><h2 id="expenseModalTitle">Tambah pengeluaran</h2><p>Masukkan detail transaksi pengeluaran.</p></div>
+        <button class="modal-close" type="button" data-close-expense aria-label="Tutup">×</button>
+      </div>
+      <form id="expenseForm">
+        <input type="hidden" id="expenseId">
+        <div class="form-grid">
+          <label class="form-field full-field">Kategori<select id="expenseCategory" required><option value="Operasional">Operasional</option><option value="Gaji">Gaji</option><option value="Sewa">Sewa</option><option value="Perlengkapan">Perlengkapan</option><option value="Utilitas">Utilitas</option><option value="Transportasi">Transportasi</option><option value="Pemasaran">Pemasaran</option><option value="Lainnya">Lainnya</option></select></label>
+          <label class="form-field">Jumlah (Rp)<input id="expenseAmount" type="number" min="1" step="1" required placeholder="Contoh: 150000"></label>
+          <label class="form-field">Tanggal<input id="expenseDate" type="date" required></label>
+          <label class="form-field full-field">Metode pembayaran<select id="expenseMethod" required><option value="Tunai">Tunai</option><option value="Transfer bank">Transfer bank</option><option value="QRIS">QRIS</option><option value="Kartu">Kartu</option><option value="Lainnya">Lainnya</option></select></label>
+          <label class="form-field full-field">Catatan<input id="expenseNotes" maxlength="500" placeholder="Catatan tambahan (opsional)"></label>
+          <label class="form-field full-field proof-upload-label">
+            Foto bukti pengeluaran <span class="optional-label">Opsional · JPG, PNG, atau WebP</span>
+            <input id="expenseAttachmentFile" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <p class="upload-hint full-field">Contoh: foto nota atau bukti transfer. Foto disimpan privat dan dikompres otomatis.</p>
+          <div class="proof-preview full-field" id="expenseAttachmentPreview" hidden>
+            <img id="expenseAttachmentPreviewImage" alt="Pratinjau bukti pengeluaran">
+            <button class="remove-proof-button" id="removeExpenseAttachmentButton" type="button">Hapus foto</button>
+          </div>
+        </div>
+        <div class="modal-actions"><button class="button button-outline" type="button" data-close-expense>Batal</button><button class="button button-primary" type="submit" id="saveExpenseButton">Simpan pengeluaran</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop proof-backdrop" id="proofModal" hidden>
+    <section class="modal proof-modal" role="dialog" aria-modal="true" aria-labelledby="proofModalTitle">
+      <div class="modal-heading">
+        <div><span class="modal-kicker">ARSIP PEMBAYARAN</span><h2 id="proofModalTitle">Bukti pembayaran</h2><p id="proofModalDetails"></p></div>
+        <button class="modal-close" type="button" data-close-proof aria-label="Tutup">×</button>
+      </div>
+      <img class="proof-full-image" id="proofFullImage" alt="Foto bukti pembayaran">
+      <div class="modal-actions"><a class="button button-outline" id="downloadProofButton" download="bukti-pembayaran.jpg">Unduh foto</a><button class="button button-primary" type="button" data-close-proof>Tutup</button></div>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="adminPasswordModal" hidden>
+    <form class="modal" id="adminPasswordForm" role="dialog" aria-modal="true" aria-labelledby="adminPasswordTitle">
+      <div class="modal-heading"><div><span class="modal-kicker">AKUN ADMIN</span><h2 id="adminPasswordTitle">Atur ulang kata sandi</h2><p>Buat kata sandi baru untuk admin ini. Sampaikan secara pribadi.</p></div></div>
+      <label class="form-field">Kata sandi baru<input id="resetAdminPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label class="form-field">Ulangi kata sandi<input id="confirmAdminPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+      <p class="login-error" id="adminPasswordError" role="alert" hidden></p>
+      <div class="modal-actions"><button class="button button-outline" id="cancelAdminPassword" type="button">Batal</button><button class="button button-primary" id="saveAdminPassword" type="submit">Simpan kata sandi</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
