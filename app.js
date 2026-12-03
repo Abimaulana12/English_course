@@ -1673,6 +1673,7 @@ elements.form.addEventListener("submit", async (event) => {
   saveButton.disabled = true;
   try {
     const status = document.querySelector("#studentStatus").value;
+    const paidAt = document.querySelector("#studentPaymentDate").value || null;
     const record = {
       id: id || crypto.randomUUID(),
       name: document.querySelector("#studentName").value.trim(),
@@ -1685,8 +1686,48 @@ elements.form.addEventListener("submit", async (event) => {
     };
     if (!id) record.created_by = currentUser.id;
     if (id) {
-      const { error } = await supabaseClient.from("students").update(record).eq("id", id);
-      if (error) throw error;
+      const file = document.querySelector("#studentProofFile").files[0];
+      const addPayment = status === "paid" && existingStudent?.status !== "paid";
+      const dateChanged = paidAt !== (existingStudent?.payment?.date || null);
+      const updatePayment = !addPayment &&
+        status === "paid" &&
+        Boolean(existingStudent?.payment?.id) &&
+        (Boolean(file) || removeExistingStudentProof || dateChanged);
+      const oldProofPath = updatePayment ? existingStudent.payment.proof : null;
+      const proofData = file ? await compressProofImage(file) : null;
+      const newProofPath = file ? await uploadPaymentProof(record.id, proofData) : null;
+      const paymentProofPath = addPayment
+        ? newProofPath
+        : updatePayment
+          ? (file ? newProofPath : (removeExistingStudentProof ? null : existingStudent.payment.proof))
+          : null;
+      try {
+        const { error } = await supabaseClient.rpc("update_course_student", {
+          p_id: record.id,
+          p_name: record.name,
+          p_phone: record.phone,
+          p_course: record.course,
+          p_fee: record.fee,
+          p_due_date: record.due_date,
+          p_status: status,
+          p_record_payment: addPayment,
+          p_paid_at: paidAt,
+          p_proof_path: paymentProofPath,
+          p_update_payment: updatePayment,
+          p_payment_id: updatePayment ? existingStudent.payment.id : null
+        });
+        if (error) throw error;
+      } catch (error) {
+        if (newProofPath) {
+          const { error: cleanupError } = await supabaseClient.storage.from(PROOF_BUCKET).remove([newProofPath]);
+          if (cleanupError) console.error("Bukti pembayaran baru gagal dibersihkan setelah penyimpanan siswa gagal.", cleanupError);
+        }
+        throw error;
+      }
+      if (updatePayment && oldProofPath && oldProofPath !== paymentProofPath) {
+        const { error: removeError } = await supabaseClient.storage.from(PROOF_BUCKET).remove([oldProofPath]);
+        if (removeError) console.error("Bukti pembayaran lama tidak dapat dibersihkan.", removeError);
+      }
     } else {
       const file = document.querySelector("#studentProofFile").files[0];
       const proofData = file ? await compressProofImage(file) : null;
@@ -1707,42 +1748,6 @@ elements.form.addEventListener("submit", async (event) => {
       } catch (error) {
         if (proofPath) await supabaseClient.storage.from(PROOF_BUCKET).remove([proofPath]);
         throw error;
-      }
-    }
-
-    if (id && status === "paid" && existingStudent?.status !== "paid") {
-      const file = document.querySelector("#studentProofFile").files[0];
-      const proofData = file ? await compressProofImage(file) : null;
-      const proofPath = await uploadPaymentProof(record.id, proofData);
-      try {
-        await addPaymentToCloud({ id: record.id, fee: record.fee }, document.querySelector("#studentPaymentDate").value, proofPath);
-      } catch (error) {
-        if (proofPath) await supabaseClient.storage.from(PROOF_BUCKET).remove([proofPath]);
-        throw error;
-      }
-    } else if (id && status === "paid" && existingStudent?.payment?.id) {
-      const file = document.querySelector("#studentProofFile").files[0];
-      const newDate = document.querySelector("#studentPaymentDate").value || null;
-      const dateChanged = newDate !== (existingStudent.payment.date || null);
-      if (file || removeExistingStudentProof || dateChanged) {
-        const proofData = file ? await compressProofImage(file) : null;
-        const proofPath = file ? await uploadPaymentProof(record.id, proofData) : null;
-        const updatedPath = file ? proofPath : (removeExistingStudentProof ? null : existingStudent.payment.proof);
-        const { error } = await supabaseClient.from("payments")
-          .update({ paid_at: newDate, proof_path: updatedPath })
-          .eq("id", existingStudent.payment.id);
-        if (error) {
-          if (proofPath) await supabaseClient.storage.from(PROOF_BUCKET).remove([proofPath]);
-          throw error;
-        }
-        if (file && existingStudent.payment.proof) {
-          const { error: removeError } = await supabaseClient.storage.from(PROOF_BUCKET).remove([existingStudent.payment.proof]);
-          if (removeError) console.error("Bukti pembayaran lama tidak dapat dibersihkan.", removeError);
-        }
-        if (removeExistingStudentProof && existingStudent.payment.proof) {
-          const { error: removeError } = await supabaseClient.storage.from(PROOF_BUCKET).remove([existingStudent.payment.proof]);
-          if (removeError) console.error("Bukti pembayaran lama tidak dapat dibersihkan.", removeError);
-        }
       }
     }
     await loadCloudData();
